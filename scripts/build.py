@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""resume-04 builder：把 content.json 套进「04 浅灰标题条」壳，输出 1 页 A4 的 HTML + PDF + 预览图。
+"""resume-04 builder：把 content.json 套进「04 浅灰标题条」壳，输出 1 页 A4 的 PDF + HTML（不生成预览图）。
 
 用法：
-    python scripts/build.py content.json [--out-root DIR] [--profile FILE] [--date YYYYMMDD]
+    python scripts/build.py content.json [--out-root DIR] [--profile FILE]
 
 契约：
 - 只做壳和排版，不改写内容。
 - 内容超过 1 页时【不】自动压缩/删改，而是退出码 2 并报告哪一栏溢出。
 - 文字与生成的 HTML 逐字核对（非空白字符计数）；不一致退出码 3。
-- 成功退出码 0，输出到 <output_root>/优化版-<YYYYMMDD>[-n]/，绝不覆盖旧文件夹。
+- 成功退出码 0：PDF 写到 <output_root>/<姓名>-<岗位>.pdf，HTML 写到 <output_root>/html/<姓名>-<岗位>.html。
+- 同名旧文件不丢：先移到 <archive_root>/<岗位>/（profile 里配 archive_root；没配则 <output_root>/_旧版/<岗位>/）。
 """
 from __future__ import annotations
 
@@ -333,14 +334,20 @@ def set_metadata_and_save(src_pdf: pathlib.Path, dst_pdf: pathlib.Path, title: s
     doc.close()
 
 
-def pick_output_dir(root: pathlib.Path, date_str: str, prefix: str = "优化版") -> pathlib.Path:
-    root.mkdir(parents=True, exist_ok=True)
-    cand = root / f"{prefix}-{date_str}"
-    n = 2
-    while cand.exists():
-        cand = root / f"{prefix}-{date_str}-{n}"
-        n += 1
-    return cand
+def archive_if_exists(src: pathlib.Path, archive_dir: pathlib.Path, stamp: str):
+    """同名旧文件不删：移到 archive_dir；归档目录里重名再加时间戳。返回归档后的路径或 None。"""
+    if not src.exists():
+        return None
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    dst = archive_dir / src.name
+    if dst.exists():
+        dst = archive_dir / f"{src.stem}-{stamp}{src.suffix}"
+        k = 2
+        while dst.exists():
+            dst = archive_dir / f"{src.stem}-{stamp}-{k}{src.suffix}"
+            k += 1
+    shutil.move(str(src), str(dst))
+    return dst
 
 
 # --------------------------------------------------------------------------- 主流程
@@ -350,7 +357,6 @@ def main(argv=None) -> int:
     ap.add_argument("content", help="content.json 路径")
     ap.add_argument("--out-root", default=None, help="输出根目录（默认取 profile.output_root）")
     ap.add_argument("--profile", default=None, help="本地 profile.json 路径（默认 ~/.resume-04/profile.json）")
-    ap.add_argument("--date", default=None, help="日期戳 YYYYMMDD（默认今天）")
     args = ap.parse_args(argv)
 
     content_path = pathlib.Path(args.content).expanduser().resolve()
@@ -453,30 +459,37 @@ def main(argv=None) -> int:
             print("HINT: 内容超过 1 页 A4，已按约定不自动压缩/删改；请决定删减或调整内容后重跑。")
             return 2
 
-        # 成功：写进新的日期文件夹
-        date_str = args.date or _dt.date.today().strftime("%Y%m%d")
+        # 成功：PDF 平铺在 output_root 下，HTML 放 output_root/html/；同名旧版先归档
         out_root = pathlib.Path(args.out_root or content.get("output_root") or profile.get("output_root")
                                 or (pathlib.Path.home() / "resume-04-output")).expanduser()
-        prefix = (content.get("out_prefix") or profile.get("out_prefix") or "优化版").strip() or "优化版"
-        out_dir = pick_output_dir(out_root, date_str, prefix)
-        out_dir.mkdir(parents=True, exist_ok=False)
+        html_dir = out_root / "html"
+        out_root.mkdir(parents=True, exist_ok=True)
+        html_dir.mkdir(parents=True, exist_ok=True)
         base = sanitize_filename(f"{name}-{position}")
-        html_path = out_dir / f"{base}.html"
-        pdf_path = out_dir / f"{base}.pdf"
-        png_path = out_dir / f"{base}-预览.png"
+        pdf_path = out_root / f"{base}.pdf"
+        html_path = html_dir / f"{base}.html"
+
+        archive_root = content.get("archive_root") or profile.get("archive_root")
+        if archive_root:
+            archive_dir = pathlib.Path(archive_root).expanduser() / sanitize_filename(position)
+        else:
+            archive_dir = out_root / "_旧版" / sanitize_filename(position)
+        stamp = _dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+        archived = []
+        for old in (pdf_path, html_path):
+            moved_to = archive_if_exists(old, archive_dir, stamp)
+            if moved_to:
+                archived.append(moved_to)
 
         html_path.write_text(html_str, encoding="utf-8")
         meta_title = " · ".join(x for x in [name, content.get("title") or position, "04"] if x)
         set_metadata_and_save(tmp_pdf, pdf_path, meta_title, name)
-        doc = pymupdf.open(pdf_path)
-        doc[0].get_pixmap(matrix=pymupdf.Matrix(150 / 72, 150 / 72)).save(png_path)
-        doc.close()
 
         print("RESULT: OK")
-        print(f"OUTPUT_DIR: {out_dir}")
+        for m in archived:
+            print(f"ARCHIVED: {m}")
         print(f"HTML: {html_path}")
         print(f"PDF: {pdf_path}")
-        print(f"PNG: {png_path}")
         return 0
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)

@@ -7,10 +7,10 @@ description: 做/优化实习简历（以及其他岗位简历）时使用：把
 
 ## 这个 skill 做什么
 
-把用户给的内容原样整理成 `content.json`，套进固定的 **04 壳**（双栏 78mm + 132mm、浅灰标题条 `#f2f3f5`、联系方式小图标、无深蓝/无胶囊标签/无 ●◆■ 符号），用 Edge 无头打印成 **正好 1 页 A4**，输出 HTML + PDF + 预览图到新的日期文件夹。
+把用户给的内容原样整理成 `content.json`，套进固定的 **04 壳**（双栏 78mm + 132mm、浅灰标题条 `#f2f3f5`、联系方式小图标、无深蓝/无胶囊标签/无 ●◆■ 符号），用 Edge 无头打印成 **正好 1 页 A4**，输出 PDF + HTML（不生成预览图，也不建说明文件）。
 
 - 输入两种都收：**① 用户贴的文字 / Word / Markdown / txt；② 旧简历文件（HTML 优先，Word 次之，PDF 兜底）**。
-- 输出：`<output_root>\优化版-YYYYMMDD\`（重名自动 `-2`、`-3`），`姓名-岗位.html` + `.pdf` + `-预览.png`。绝不覆盖旧文件夹。
+- 输出：PDF 放 `<output_root>\<姓名>-<岗位>.pdf`，HTML 放 `<output_root>\html\<姓名>-<岗位>.html`。同名旧版先自动归档到 `archive_root\<岗位>\`（不丢旧版）再写新文件。
 - 全流程**不用停下来确认**，整理好直接排、直接出文件。
 
 ## 不做什么
@@ -36,12 +36,14 @@ description: 做/优化实习简历（以及其他岗位简历）时使用：把
 {
   "name": "你的姓名",
   "photo": "photo.jpg",
-  "output_root": "D:\\你的简历目录"
+  "output_root": "D:\\你的简历目录",
+  "archive_root": "D:\\你的简历目录\\现阶段不用的简历"
 }
 ```
 
 - `photo` 相对 profile.json 所在目录；`content.json` 里 `"photo": "auto"` 时用它。
-- `output_root` 是输出根目录；不设就输出到 `~/resume-04-output/`。
+- `output_root` 是 PDF 输出目录（HTML 进它的 `html\` 子文件夹）；不设就输出到 `~/resume-04-output/`。
+- `archive_root` 是旧版归档根目录：同名旧 PDF/HTML 会先移到 `archive_root\<岗位>\` 再写新文件；不设则归档到 `output_root\_旧版\<岗位>\`。
 - 没有 profile 也能跑：姓名从 content.json 取，照片不显示，输出到 `~/resume-04-output/`。
 
 ## 工作流程
@@ -60,14 +62,15 @@ description: 做/优化实习简历（以及其他岗位简历）时使用：把
    python "<skill目录>/scripts/build.py" "<content.json路径>"
    ```
 4. **看结果，按退出码处理**
-   - `RESULT: OK`（退出码 0）→ 把 `OUTPUT_DIR`、`PDF`、`HTML`、`PNG` 路径告诉用户。
+   - `RESULT: OK`（退出码 0）→ 把 `PDF`、`HTML` 路径告诉用户；有 `ARCHIVED:` 行就说一下旧版归档到哪了。
    - `RESULT: OVERFLOW`（退出码 2）→ 报告哪一栏溢出、溢出多少字（看 `page 2 ...` 行），**不要自己缩字号或删内容**；请用户决定删/改。
    - `RESULT: TEXT_MISMATCH`（退出码 3）→ 报告 `MISSING_CHARS` / `EXTRA_CHARS`，检查 content.json 是否有异常字符。
    - 其他错误（找不到 Edge / 缺 pymupdf / JSON 格式）→ 按 stderr 提示处理；缺依赖可运行 `python -m pip install -r "<skill目录>/requirements.txt"`。
 
 ## 硬规矩
 
-- 只新建 `优化版-YYYYMMDD` 文件夹，**绝不修改或覆盖用户已有的简历文件**。
+- **绝不弄丢旧文件**：同名旧版先自动归档到 `archive_root\<岗位>\`（没配则 `output_root\_旧版\<岗位>\`）再写新文件；其它已有简历文件不碰。
+- 只输出 PDF + HTML 两个文件，不生成预览图、不写优化说明文件（说明在对话里说）。
 - 04 壳参数已固化在 `assets/shell-04.css`：不要临时改配色/加胶囊标签/加装饰符号；用户要改壳，改 CSS 那份文件（所有 agent 共用同一份）。
 - 保持正好 1 页 A4。超页就报给用户，不擅自压缩。
 - 不改内容：输入里怎么写就怎么排。

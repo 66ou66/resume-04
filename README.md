@@ -37,12 +37,14 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 {
   "name": "你的姓名",
   "photo": "photo.jpg",
-  "output_root": "D:\\你的简历目录"
+  "output_root": "D:\\你的简历目录",
+  "archive_root": "D:\\你的简历目录\\现阶段不用的简历"
 }
 ```
 
 - `photo`：证件照路径，相对 `profile.json` 所在目录（也可以写绝对路径）。
-- `output_root`：输出根目录；不设则输出到 `~/resume-04-output/`。
+- `output_root`：PDF 输出目录，HTML 进它的 `html\` 子文件夹；不设则输出到 `~/resume-04-output/`。
+- `archive_root`：旧版归档根目录；同名旧 PDF/HTML 覆盖前会先移到 `archive_root\<岗位>\`（不设则 `output_root\_旧版\<岗位>\`）。
 - `content.json` 里 `"photo": "auto"` 会用这里的照片。
 
 ## 使用
@@ -56,14 +58,16 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 
 或者直接 `/resume-04`。
 
-Agent 会：读内容（贴的文字 / Word / Markdown / 旧简历 HTML、Word、PDF）→ 整理成 `content.json` → 调 `scripts/build.py` → 输出到 `<output_root>\优化版-YYYYMMDD\`：
+Agent 会：读内容（贴的文字 / Word / Markdown / 旧简历 HTML、Word、PDF）→ 整理成 `content.json` → 调 `scripts/build.py` → 输出到 `<output_root>`：
 
 ```
-优化版-YYYYMMDD/
-├── 姓名-岗位.html
+<output_root>/
 ├── 姓名-岗位.pdf
-└── 姓名-岗位-预览.png
+└── html/
+    └── 姓名-岗位.html
 ```
+
+同名旧版会先归档到 `archive_root\<岗位>\` 再写新文件。不生成预览图，也不建说明文件。
 
 **内容超 1 页时不会自动压缩**：脚本退出码 2 并报告哪一栏溢出多少，由你决定删/改。
 

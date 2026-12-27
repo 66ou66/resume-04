@@ -11,8 +11,8 @@
 | `title` | 否 | 姓名下方一行（如 `实施顾问（实习）`） |
 | `subtitle` | 否 | 方向副标题（如 `业务流程 · 数据导入 · 文档撰写`） |
 | `photo` | 否 | 默认 `"auto"`：用本地 profile 的照片；`"none"`：不显示照片；也可给图片路径（相对 content.json） |
-| `output_root` | 否 | 输出根目录；默认取 profile 的 `output_root`，再没有就 `~/resume-04-output` |
-| `out_prefix` | 否 | 输出文件夹前缀，默认 `优化版`（即 `优化版-YYYYMMDD`）；可在 profile 里统一改 |
+| `output_root` | 否 | PDF 输出目录（HTML 放它的 `html\` 子文件夹）；默认取 profile 的 `output_root`，再没有就 `~/resume-04-output` |
+| `archive_root` | 否 | 同名旧版归档根目录（归档到 `<archive_root>\<岗位>\`）；默认取 profile，没配就 `output_root\_旧版\<岗位>\` |
 | `columns` | 是 | `{ "left": [...板块...], "right": [...板块...] }`；数组顺序就是自上而下的顺序，可增删、换序 |
 
 ## 板块（block）通用结构
