@@ -1,0 +1,13 @@
+# local personal data — never commit
+profile.json
+photo.jpg
+photo.jpeg
+photo.png
+*.local.json
+
+# outputs
+out/
+output/
+*.pyc
+__pycache__/
+.DS_Store
